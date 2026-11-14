@@ -8,8 +8,7 @@ using Azure.ResourceManager.ContainerRegistry;
 using Azure.ResourceManager.ContainerRegistry.Models;
 using Azure.ResourceManager.Resources;
 using Azure.Identity;
-using System.Data;
-using System.Runtime.CompilerServices;
+using UncleDean.Infrastructure.Models;
 
 class Program
 {
@@ -29,32 +28,11 @@ class Program
         AzureLocation location = AzureLocation.EastUS;
 
         SubscriptionResource subscription = await client.GetDefaultSubscriptionAsync();
+
         var resourceGroup = (await subscription.GetResourceGroupAsync(resourceGroupName)).Value;
 
-        var registryCollection = resourceGroup.GetContainerRegistries();
-
-        foreach (ContainerRegistryResource resource in registryCollection)
-        {
-            Console.WriteLine(resource);
-        }
-
-
-        var data = new ContainerRegistryData(location, new ContainerRegistrySku(ContainerRegistrySkuName.Basic))
-        {
-            IsAdminUserEnabled = true
-        };
-
-        ArmOperation<ContainerRegistryResource> lro = await registryCollection.CreateOrUpdateAsync(
-            Azure.WaitUntil.Completed,
-            registryName,
-            data
-        );
-
-
-
-
- 
-
+        ContainerRegistryCreator creator = new ContainerRegistryCreator(location, registryName, resourceGroup);
+        await creator.CreateAsync();
     }
 }
 
