@@ -9,6 +9,9 @@ using Azure.ResourceManager.ContainerRegistry.Models;
 using Azure.ResourceManager.Resources;
 using Azure.Identity;
 using UncleDean.Infrastructure.Models;
+using Docker.DotNet;
+using Docker.DotNet.Models;
+using System.IO;
 
 class Program
 {
@@ -31,8 +34,31 @@ class Program
 
         var resourceGroup = (await subscription.GetResourceGroupAsync(resourceGroupName)).Value;
 
-        ContainerRegistryCreator creator = new ContainerRegistryCreator(location, registryName, resourceGroup);
-        await creator.CreateAsync();
+        // ContainerRegistryCreator creator = new ContainerRegistryCreator(location, registryName, resourceGroup);
+        // await creator.CreateAsync();
+
+        var credential = new AzureCliCredential();
+        var rgId = ResourceGroupResource.CreateResourceIdentifier(
+            subscriptionId,
+            resourceGroupName
+        );
+
+        ContainerRegistryResource registry = (await client.GetResourceGroupResource(rgId).GetAsync()).Value
+            .GetContainerRegistry(registryName);
+
+        var loginServer = registry.Data.LoginServer;
+        Console.WriteLine(loginServer);
+        var creds = await registry.GetCredentialsAsync();
+        var username = creds.Value.Username;
+        var password = creds.Value.Passwords[0].Value;
+
+        var command = new ShellCommand();
+        var result = await command.RunShellScriptAsync("./deploy.bash", "");
+
+        var imageName = $"{loginServer}/uncledean:latest";
+
+    
+    
     }
 }
 

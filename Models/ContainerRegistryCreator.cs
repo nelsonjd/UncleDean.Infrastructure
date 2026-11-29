@@ -26,6 +26,7 @@ public class ContainerRegistryCreator
         foreach (ContainerRegistryResource resource in registryCollection)
         {
             Console.WriteLine(resource.Data.Id);
+            Console.WriteLine();
         }
         
         var data = new ContainerRegistryData(_location, new ContainerRegistrySku(ContainerRegistrySkuName.Basic))
