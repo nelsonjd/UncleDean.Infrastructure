@@ -39,11 +39,7 @@ public class ShellCommand{
         string error = await errorTask;
 
         
-        if (process.ExitCode == 0)
-        {
-            Console.WriteLine($"Success:\n{output}");
-        }
-        else
+        if (process.ExitCode != 0)
         {
             Console.Error.WriteLine($"Failed (Exit Code {process.ExitCode}):\n{error}");
         }

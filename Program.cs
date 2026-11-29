@@ -47,18 +47,22 @@ class Program
             .GetContainerRegistry(registryName);
 
         var loginServer = registry.Data.LoginServer;
-        Console.WriteLine(loginServer);
         var creds = await registry.GetCredentialsAsync();
         var username = creds.Value.Username;
         var password = creds.Value.Passwords[0].Value;
 
         var command = new ShellCommand();
-        var result = await command.RunShellScriptAsync("./deploy.bash", "");
+        var result = await command.RunShellScriptAsync("./deploy.bash", loginServer);
 
-        var imageName = $"{loginServer}/uncledean:latest";
+        var imageName = result.Output;
 
-    
-    
+        var tag = imageName.Split(':')[1];
+
+        var docker = new DockerClientConfiguration(new Uri("unix:///Users/jordannelson/.colima/default/docker.sock")).CreateClient();
+
+        var auth = new AuthConfig { Username = username, Password = password, ServerAddress = imageName };
+        await docker.Images.PushImageAsync(imageName, new ImagePushParameters { Tag = tag }, auth, new Progress<JSONMessage>(m => Console.WriteLine(m.Status)));
+        Console.WriteLine("Pushed!!!");
     }
 }
 
