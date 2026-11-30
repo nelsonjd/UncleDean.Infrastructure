@@ -34,35 +34,29 @@ class Program
 
         var resourceGroup = (await subscription.GetResourceGroupAsync(resourceGroupName)).Value;
 
-        // ContainerRegistryCreator creator = new ContainerRegistryCreator(location, registryName, resourceGroup);
-        // await creator.CreateAsync();
+        if (args.Length == 0) {
+            Console.WriteLine("Please provide a command: create-registry, build-push-image, deploy-container");
+        }
 
-        var credential = new AzureCliCredential();
-        var rgId = ResourceGroupResource.CreateResourceIdentifier(
-            subscriptionId,
-            resourceGroupName
-        );
+        switch (args[0].ToLower())
+        {
+            case "create-registry":
+                ContainerRegistryCreator creator = new ContainerRegistryCreator(location, registryName, resourceGroup);
+                await creator.CreateAsync();
+                break;
 
-        ContainerRegistryResource registry = (await client.GetResourceGroupResource(rgId).GetAsync()).Value
-            .GetContainerRegistry(registryName);
-
-        var loginServer = registry.Data.LoginServer;
-        var creds = await registry.GetCredentialsAsync();
-        var username = creds.Value.Username;
-        var password = creds.Value.Passwords[0].Value;
-
-        var command = new ShellCommand();
-        var result = await command.RunShellScriptAsync("./deploy.bash", loginServer);
-
-        var imageName = result.Output;
-
-        var tag = imageName.Split(':')[1];
-
-        var docker = new DockerClientConfiguration(new Uri("unix:///Users/jordannelson/.colima/default/docker.sock")).CreateClient();
-
-        var auth = new AuthConfig { Username = username, Password = password, ServerAddress = imageName };
-        await docker.Images.PushImageAsync(imageName, new ImagePushParameters { Tag = tag }, auth, new Progress<JSONMessage>(m => Console.WriteLine(m.Status)));
-        Console.WriteLine("Pushed!!!");
+            case "build-push-image":
+                ImagePusher pusher = new ImagePusher(subscriptionId, client, resourceGroupName, registryName);
+                await pusher.BuildAndPushImage();
+                break;
+            case "deploy-container":
+                // ContainerDeployment deployment = new ContainerDeployment();
+                // await deployment.Async();
+                break;
+            default:
+                Console.WriteLine($"Unknown command: {args[0]}");
+                break;
+        }
     }
 }
 
